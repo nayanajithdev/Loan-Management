@@ -364,7 +364,7 @@ require __DIR__ . '/../includes/layout_start.php';
         <div class="create-loan-body">
         <div class="create-loan-main form-grid">
         <div class="loan-details-panel-head">
-            <h2 class="panel-title loan-details-title">Loan Details</h2>
+            <h2 class="panel-title loan-details-title">Loan Details (<?= e($loanDisplayNumber) ?>)</h2>
             <?php if ($canEditLoan): ?>
                 <label class="edit-mode-switch" for="loan-details-edit-switch" title="Enable or disable loan detail edit mode">
                     <input type="checkbox" id="loan-details-edit-switch" data-loan-detail-edit-toggle>
