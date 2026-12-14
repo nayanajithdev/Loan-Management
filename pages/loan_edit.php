@@ -396,7 +396,7 @@ require __DIR__ . '/../includes/layout_start.php';
 
         <div class="field">
             <label>Loan Issued Date</label>
-            <input type="text" name="issued_date" value="<?= e(display_date($issuedDate)) ?>" placeholder="<?= e(trim(system_setting($pdo, 'date_format', 'd/m/Y')) ?: 'd/m/Y') ?>" inputmode="numeric" autocomplete="off" required <?= $canEditLoan ? 'readonly data-loan-edit-controlled data-loan-edit-readonly' : 'readonly' ?>>
+            <input type="date" name="issued_date" value="<?= e($issuedDate) ?>" required <?= $canEditLoan ? 'readonly data-loan-edit-controlled data-loan-edit-readonly' : 'readonly' ?>>
         </div>
 
         <div class="loan-form-divider">Terms &amp; Repayment</div>

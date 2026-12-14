@@ -32,6 +32,120 @@
 })();
 
 (function () {
+    const format = document.documentElement.getAttribute('data-date-format') || 'd/m/Y';
+    const pad = (value) => String(value).padStart(2, '0');
+    const formatDate = (date) => format
+        .replace(/d/g, pad(date.getDate()))
+        .replace(/m/g, pad(date.getMonth() + 1))
+        .replace(/Y/g, String(date.getFullYear()));
+    const isoToDate = (value) => {
+        const parts = String(value || '').split('-').map(Number);
+        if (parts.length !== 3 || parts.some((part) => !Number.isInteger(part))) {
+            return null;
+        }
+        const date = new Date(parts[0], parts[1] - 1, parts[2]);
+        return date.getFullYear() === parts[0] && date.getMonth() === parts[1] - 1 && date.getDate() === parts[2] ? date : null;
+    };
+    const parseDisplayDate = (value) => {
+        const values = String(value || '').trim().split(/\D+/).filter(Boolean);
+        const tokens = format.match(/[dmY]/g) || [];
+        if (values.length !== 3 || tokens.length !== 3) {
+            return null;
+        }
+        const parts = {};
+        tokens.forEach((token, index) => { parts[token] = Number(values[index]); });
+        const date = new Date(parts.Y, parts.m - 1, parts.d);
+        return Number.isInteger(parts.Y) && Number.isInteger(parts.m) && Number.isInteger(parts.d)
+            && date.getFullYear() === parts.Y && date.getMonth() === parts.m - 1 && date.getDate() === parts.d
+            ? date
+            : null;
+    };
+    const toIso = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+    const valueDescriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+
+    document.querySelectorAll('input[type="date"]').forEach((isoInput) => {
+        if (!(isoInput instanceof HTMLInputElement)) {
+            return;
+        }
+
+        const displayInput = document.createElement('input');
+        displayInput.type = 'text';
+        displayInput.className = isoInput.className;
+        displayInput.placeholder = format;
+        displayInput.inputMode = 'numeric';
+        displayInput.autocomplete = 'off';
+        displayInput.required = isoInput.required;
+        displayInput.readOnly = isoInput.readOnly;
+        displayInput.disabled = isoInput.disabled;
+        displayInput.value = isoToDate(isoInput.value) ? formatDate(isoToDate(isoInput.value)) : '';
+        if (isoInput.id) {
+            displayInput.id = isoInput.id;
+            isoInput.removeAttribute('id');
+        }
+        if (isoInput.getAttribute('aria-describedby')) {
+            displayInput.setAttribute('aria-describedby', isoInput.getAttribute('aria-describedby'));
+        }
+        const field = isoInput.closest('.field');
+        const label = field?.querySelector('label');
+        if (label instanceof HTMLLabelElement && !label.hasAttribute('data-date-format-label')) {
+            label.append(` (${format})`);
+            label.setAttribute('data-date-format-label', '');
+        }
+
+        const updateDisplay = (value) => {
+            const date = isoToDate(value);
+            displayInput.value = date ? formatDate(date) : '';
+        };
+        isoInput.type = 'hidden';
+        if (valueDescriptor?.get && valueDescriptor?.set) {
+            Object.defineProperty(isoInput, 'value', {
+                configurable: true,
+                enumerable: valueDescriptor.enumerable,
+                get() { return valueDescriptor.get.call(this); },
+                set(value) {
+                    valueDescriptor.set.call(this, value);
+                    updateDisplay(value);
+                },
+            });
+        }
+        isoInput.parentNode?.insertBefore(displayInput, isoInput);
+
+        const sync = () => {
+            if (displayInput.value.trim() === '') {
+                isoInput.value = '';
+                displayInput.setCustomValidity('');
+                return true;
+            }
+            const date = parseDisplayDate(displayInput.value);
+            const isoDate = date ? toIso(date) : '';
+            const min = isoInput.getAttribute('min') || '';
+            const max = isoInput.getAttribute('max') || '';
+            if (!date || (min && isoDate < min) || (max && isoDate > max)) {
+                displayInput.setCustomValidity(`Enter a valid date using ${format}.`);
+                return false;
+            }
+            isoInput.value = isoDate;
+            isoInput.dispatchEvent(new Event('input', { bubbles: true }));
+            isoInput.dispatchEvent(new Event('change', { bubbles: true }));
+            displayInput.setCustomValidity('');
+            return true;
+        };
+        displayInput.addEventListener('input', () => displayInput.setCustomValidity(''));
+        displayInput.addEventListener('change', sync);
+        displayInput.closest('form')?.addEventListener('submit', (event) => {
+            if (!sync()) {
+                event.preventDefault();
+                displayInput.reportValidity();
+            }
+        });
+        new MutationObserver(() => {
+            displayInput.disabled = isoInput.disabled;
+            displayInput.readOnly = isoInput.readOnly;
+        }).observe(isoInput, { attributes: true, attributeFilter: ['disabled', 'readonly'] });
+    });
+})();
+
+(function () {
     // Date fields intentionally use the browser/operating-system native calendar.
     return;
 

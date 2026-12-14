@@ -11,7 +11,7 @@ require_csrf('pages/loans.php');
 
 $loanId = (int) ($_POST['loan_id'] ?? 0);
 $customerId = (int) ($_POST['customer_id'] ?? 0);
-$issuedDateInput = trim((string) ($_POST['issued_date'] ?? ''));
+$issuedDate = trim((string) ($_POST['issued_date'] ?? today()));
 $principal = (float) ($_POST['principal_amount'] ?? 0);
 $interestRate = (float) ($_POST['interest_rate'] ?? 0);
 $interestRateType = normalize_interest_rate_type(trim((string) ($_POST['interest_rate_type'] ?? 'amount_based')));
@@ -119,12 +119,12 @@ if ($customerId <= 0 || $principal <= 0 || $timeframeValue <= 0) {
     redirect('pages/loan_edit.php?loan_id=' . $loanId);
 }
 
-$issuedDate = date_from_display_input($pdo, $issuedDateInput);
-if ($issuedDate === null) {
+$issuedDateObj = DateTimeImmutable::createFromFormat('Y-m-d', $issuedDate);
+if (!$issuedDateObj || $issuedDateObj->format('Y-m-d') !== $issuedDate) {
     set_flash('error', 'Invalid loan issued date.');
     redirect('pages/loan_edit.php?loan_id=' . $loanId);
 }
-$issuedDateObj = DateTimeImmutable::createFromFormat('Y-m-d', $issuedDate);
+$issuedDate = $issuedDateObj->format('Y-m-d');
 
 if (!in_array($frequency, ['daily', 'weekly', 'monthly'], true)) {
     set_flash('error', 'Invalid installment frequency.');
