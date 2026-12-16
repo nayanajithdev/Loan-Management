@@ -501,7 +501,7 @@ require __DIR__ . '/../includes/layout_start.php';
                     <h3><span id="preview-installment-count"><?= e((string) $loan['installment_count']) ?></span></h3>
                 </div>
                 <div class="calc-preview-item">
-                    <p>Loan End Date</p>
+                    <p>Loan End Date (<?= e(trim(system_setting($pdo, 'date_format', 'd/m/Y')) ?: 'd/m/Y') ?>)</p>
                     <h3><span id="preview-end-date"><?= e($loanEndDate !== '' ? display_date($loanEndDate) : '-') ?></span></h3>
                 </div>
             </div>
