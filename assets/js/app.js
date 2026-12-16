@@ -32,6 +32,36 @@
 })();
 
 (function () {
+    const parts = new Intl.DateTimeFormat(undefined, {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+    }).formatToParts(new Date(2006, 10, 22));
+    const format = parts.map((part) => {
+        if (part.type === 'day') {
+            return 'd';
+        }
+        if (part.type === 'month') {
+            return 'm';
+        }
+        if (part.type === 'year') {
+            return 'Y';
+        }
+        return part.value;
+    }).join('');
+    document.querySelectorAll('input[type="date"]').forEach((input) => {
+        const label = input.closest('.field')?.querySelector('label');
+        if (label instanceof HTMLLabelElement && !label.hasAttribute('data-date-format-label')) {
+            label.append(` (${format})`);
+            label.setAttribute('data-date-format-label', '');
+        }
+    });
+})();
+
+(function () {
+    // Keep date inputs as native browser/operating-system calendar controls.
+    return;
+
     const format = document.documentElement.getAttribute('data-date-format') || 'd/m/Y';
     const pad = (value) => String(value).padStart(2, '0');
     const formatDate = (date) => format
